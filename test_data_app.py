@@ -3,6 +3,9 @@ import joblib
 import os
 import matplotlib.pyplot as plt
 
+model_path = os.path.join("model", "drug_pipeline.joblib")
+pipe = joblib.load(model_path)
+
 # Ensure result folder exists
 RESULT_DIR = "result"
 os.makedirs(RESULT_DIR, exist_ok=True)
