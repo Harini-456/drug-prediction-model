@@ -26,4 +26,4 @@ jobs:
 
     - name: Run app to verify it starts
       run: |
-        python data_app.py
+        python test_data_app.py
