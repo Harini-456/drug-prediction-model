@@ -25,4 +25,4 @@ jobs:
 
       - name: Run data_app.py
         working-directory: ./  # root of your repo
-        run: python data_app.py
+        run: python test_data_app.py
