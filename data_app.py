@@ -1,37 +1,57 @@
-print("Script started")
 import gradio as gr
 import joblib
+import os
+import matplotlib.pyplot as plt
 
-# Load trained model
-pipe = joblib.load("../model/drug_pipeline.joblib")
+# Ensure result folder exists
+RESULT_DIR = "result"
+os.makedirs(RESULT_DIR, exist_ok=True)
 
-def predict_drug(age, gender, blood_pressure, cholesterol, na_to_k_ratio):
-    features = [age, gender, blood_pressure, cholesterol, na_to_k_ratio]
-    predicted_drug = pipe.predict([features])[0]
-    return f"Predicted Drug: {predicted_drug}"
+# Load models
+pipe = joblib.load(r"C:\Users\harin\OneDrive\Desktop\Machine_learning\model\drug_pipeline.joblib")
+encoders = joblib.load(r"C:\Users\harin\OneDrive\Desktop\Machine_learning\model\encoders.joblib")
 
-inputs = [
-    gr.Slider(15, 74, step=1, label="Age"),
-    gr.Radio(["M", "F"], label="Gender"),
-    gr.Radio(["HIGH", "LOW", "NORMAL"], label="Blood Pressure"),
-    gr.Radio(["HIGH", "NORMAL"], label="Cholesterol"),
-    gr.Slider(6.2, 38.2, step=0.1, label="Na_to_K"),
-]
+def predict(age, sex, bp, cholesterol, na_to_k):
+    # Validate input
+    if None in [age, sex, bp, cholesterol, na_to_k]:
+        return "Please fill all fields.", None
 
-outputs = gr.Label()
+    # Encode categorical inputs
+    sex_encoded = encoders['sex_encoder'].transform([sex])[0]
+    bp_encoded = encoders['bp_encoder'].transform([bp])[0]
+    chol_encoded = encoders['chol_encoder'].transform([cholesterol])[0]
 
-examples = [
-    [30, "M", "HIGH", "NORMAL", 15.4],
-    [35, "F", "LOW", "NORMAL", 8],
-    [50, "M", "HIGH", "HIGH", 34],
-]
+    # Predict
+    X = [[age, sex_encoded, bp_encoded, chol_encoded, na_to_k]]
+    result = pipe.predict(X)[0]
 
-gr.Interface(
-    fn=predict_drug,
-    inputs=inputs,
-    outputs=outputs,
-    examples=examples,
-    title="Drug Classification",
-    description="Enter the details to identify the drug type",
-    theme=gr.themes.Soft(),
-).launch(share=True)
+    # Save result as text file
+    text_filename = os.path.join(RESULT_DIR, f"result_{age}_{sex}_{bp}_{cholesterol}_{na_to_k}.txt")
+    with open(text_filename, "w") as f:
+        f.write(f"Prediction: {result}")
+
+    # Create result image
+    image_path = os.path.join(RESULT_DIR, f"result_{age}_{sex}_{bp}_{cholesterol}_{na_to_k}.png")
+    plt.figure(figsize=(4, 3))
+    plt.text(0.5, 0.5, f"Predicted Drug:\n{result}", ha="center", va="center", fontsize=16)
+    plt.axis("off")
+    plt.savefig(image_path, bbox_inches="tight")
+    plt.close()
+
+    # Return both text and image
+    return f"Predicted Drug: {result}", image_path
+
+demo = gr.Interface(
+    fn=predict,
+    inputs=[
+        gr.Number(label="Age"),
+        gr.Radio(["F", "M"], label="Sex"),
+        gr.Radio(["LOW", "NORMAL", "HIGH"], label="BP"),
+        gr.Radio(["NORMAL", "HIGH"], label="Cholesterol"),
+        gr.Number(label="Na_to_K")
+    ],
+    outputs=["text", "image"],
+    title="Drug Prediction System"
+)
+
+demo.launch()
