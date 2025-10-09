@@ -10,9 +10,11 @@ pipe = joblib.load(model_path)
 RESULT_DIR = "result"
 os.makedirs(RESULT_DIR, exist_ok=True)
 
-# Load models
-pipe = joblib.load(r"C:\Users\harin\OneDrive\Desktop\Machine_learning\model\drug_pipeline.joblib")
-encoders = joblib.load(r"C:\Users\harin\OneDrive\Desktop\Machine_learning\model\encoders.joblib")
+# Load models from the relative 'model' directory
+MODEL_DIR = os.path.join(os.path.dirname(__file__), "model")
+pipe = joblib.load(os.path.join(MODEL_DIR, "drug_pipeline.joblib"))
+encoders = joblib.load(os.path.join(MODEL_DIR, "encoders.joblib"))
+
 
 def predict(age, sex, bp, cholesterol, na_to_k):
     # Validate input
