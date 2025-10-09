@@ -2,6 +2,7 @@ import gradio as gr
 import joblib
 import os
 import matplotlib.pyplot as plt
+from sklearn.pipeline import Pipeline
 
 # Define paths relative to the current file
 BASE_DIR = os.path.dirname(__file__)
@@ -11,9 +12,13 @@ RESULT_DIR = os.path.join(BASE_DIR, "result")
 # Ensure the result folder exists
 os.makedirs(RESULT_DIR, exist_ok=True)
 
-# Load models (relative paths make it cross-platform)
-pipe = joblib.load(os.path.join(MODEL_DIR, "drug_pipeline.joblib"))
-encoders = joblib.load(os.path.join(MODEL_DIR, "encoders.joblib"))
+
+
+# Load your existing pipeline
+pipe = joblib.load("model/drug_pipeline.joblib")
+
+# Re-save explicitly for portability
+joblib.dump(pipe, "model/drug_pipeline_v2.joblib", compress=3)
 
 print("Model and encoders loaded successfully!")
 
