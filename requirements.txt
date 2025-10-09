@@ -2,5 +2,4 @@ scikit-learn==1.0.2
 pandas==1.4.2
 numpy==1.22.3
 gradio==3.50.2
-joblib==1.1.043
-
+joblib==1.1.0
