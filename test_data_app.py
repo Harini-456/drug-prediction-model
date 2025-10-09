@@ -3,49 +3,59 @@ import joblib
 import os
 import matplotlib.pyplot as plt
 
-model_path = os.path.join("model", "drug_pipeline.joblib")
-pipe = joblib.load(model_path)
+# Define paths relative to the current file
+BASE_DIR = os.path.dirname(__file__)
+MODEL_DIR = os.path.join(BASE_DIR, "model")
+RESULT_DIR = os.path.join(BASE_DIR, "result")
 
-# Ensure result folder exists
-RESULT_DIR = "result"
+# Ensure the result folder exists
 os.makedirs(RESULT_DIR, exist_ok=True)
 
-# Load models from the relative 'model' directory
-MODEL_DIR = os.path.join(os.path.dirname(__file__), "model")
+# Load models (relative paths make it cross-platform)
 pipe = joblib.load(os.path.join(MODEL_DIR, "drug_pipeline.joblib"))
 encoders = joblib.load(os.path.join(MODEL_DIR, "encoders.joblib"))
 
+print("Model and encoders loaded successfully!")
 
+# Define prediction function
 def predict(age, sex, bp, cholesterol, na_to_k):
     # Validate input
     if None in [age, sex, bp, cholesterol, na_to_k]:
         return "Please fill all fields.", None
 
     # Encode categorical inputs
-    sex_encoded = encoders['sex_encoder'].transform([sex])[0]
-    bp_encoded = encoders['bp_encoder'].transform([bp])[0]
-    chol_encoded = encoders['chol_encoder'].transform([cholesterol])[0]
+    sex_encoded = encoders["sex_encoder"].transform([sex])[0]
+    bp_encoded = encoders["bp_encoder"].transform([bp])[0]
+    chol_encoded = encoders["chol_encoder"].transform([cholesterol])[0]
 
-    # Predict
+    # Prepare input and make prediction
     X = [[age, sex_encoded, bp_encoded, chol_encoded, na_to_k]]
     result = pipe.predict(X)[0]
 
     # Save result as text file
-    text_filename = os.path.join(RESULT_DIR, f"result_{age}_{sex}_{bp}_{cholesterol}_{na_to_k}.txt")
+    text_filename = os.path.join(
+        RESULT_DIR, f"result_{age}_{sex}_{bp}_{cholesterol}_{na_to_k}.txt"
+    )
     with open(text_filename, "w") as f:
         f.write(f"Prediction: {result}")
 
     # Create result image
-    image_path = os.path.join(RESULT_DIR, f"result_{age}_{sex}_{bp}_{cholesterol}_{na_to_k}.png")
+    image_path = os.path.join(
+        RESULT_DIR, f"result_{age}_{sex}_{bp}_{cholesterol}_{na_to_k}.png"
+    )
     plt.figure(figsize=(4, 3))
-    plt.text(0.5, 0.5, f"Predicted Drug:\n{result}", ha="center", va="center", fontsize=16)
+    plt.text(
+        0.5, 0.5, f"Predicted Drug:\n{result}",
+        ha="center", va="center", fontsize=16
+    )
     plt.axis("off")
     plt.savefig(image_path, bbox_inches="tight")
     plt.close()
 
-    # Return both text and image
     return f"Predicted Drug: {result}", image_path
 
+
+# Define Gradio Interface
 demo = gr.Interface(
     fn=predict,
     inputs=[
@@ -53,10 +63,13 @@ demo = gr.Interface(
         gr.Radio(["F", "M"], label="Sex"),
         gr.Radio(["LOW", "NORMAL", "HIGH"], label="BP"),
         gr.Radio(["NORMAL", "HIGH"], label="Cholesterol"),
-        gr.Number(label="Na_to_K")
+        gr.Number(label="Na_to_K"),
     ],
     outputs=["text", "image"],
-    title="Drug Prediction System"
+    title="Drug Prediction System",
+    description="Predicts the suitable drug based on patient details using a trained ML model."
 )
 
-demo.launch()
+# Launch the app
+if __name__ == "__main__":
+    demo.launch()
