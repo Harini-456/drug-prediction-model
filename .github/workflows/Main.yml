@@ -34,10 +34,22 @@ jobs:
         HUGGINGFACE_TOKEN: ${{ secrets.HUGGINGFACE_TOKEN }}
       run: |
         git clone https://Harini456:${HUGGINGFACE_TOKEN}@huggingface.co/spaces/Harini456/MLmodel
+        cd MLmodel
+        git lfs pull
+
+    - name: Sync files to Hugging Face Space repo
+      run: |
         rsync -av --exclude='.git' --exclude='MLmodel' ./ MLmodel/
+
+    - name: Commit and push changes
+      run: |
         cd MLmodel
         git config user.email "github-actions[bot]@users.noreply.github.com"
         git config user.name "github-actions[bot]"
         git add .
-        git diff --cached --quiet || git commit -m "Update from GitHub Actions"
-        git push origin main
+        if ! git diff --cached --quiet; then
+          git commit -m "Update from GitHub Actions"
+          git push origin main
+        else
+          echo "No changes to commit."
+        fi
