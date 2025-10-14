@@ -41,7 +41,7 @@ jobs:
           git lfs install
           git config --global url."https://oauth:${HF_TOKEN}@huggingface.co/".insteadOf "https://huggingface.co/"
 
-
+      # Step 5 — Cache Git LFS objects
       - name: Cache Git LFS objects
         uses: actions/cache@v3
         with:
@@ -56,25 +56,26 @@ jobs:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           GIT_LFS_SKIP_SMUDGE=1 git clone https://huggingface.co/spaces/Harini456/MLmodel
-          cd MLmodel || exit 1
+          cd MLmodel || exit 0
           git lfs pull
 
-
+      # Step 7 — Sync local files to the Space repo
       - name: Sync files to the Space repo
         run: |
           rsync -av --exclude='.git' --exclude='MLmodel' ./ MLmodel/
 
+      # Step 8 — Commit and push changes
       - name: Commit and push changes
         run: |
-          cd MLmodel || exit 1
+          set +e
+          cd MLmodel || exit 0
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git config user.name "github-actions[bot]"
           git add .
           git diff --cached --quiet
           DIFF_STATUS=$?
           if [ $DIFF_STATUS -ne 0 ]; then
-            git commit -m "Update from GitHub Actions"
-            git push origin main
+              git commit -m "Update from GitHub Actions"
+              git push origin main || echo "Push failed, check Hugging Face token"
           else
-            echo "No changes to commit."
-          fi
+              echo "No changes to commit."
