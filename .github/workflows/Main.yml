@@ -24,7 +24,7 @@ jobs:
 
     - name: Set up Git LFS authentication
       env:
-        GH_PAT: ${{ secrets.GH_PAT }}
+        GH_PAT: ${{ secrets.mlmodel }}
       run: |
         git config --global url."https://${GH_PAT}@github.com/".insteadOf "https://github.com/"
         git lfs install
