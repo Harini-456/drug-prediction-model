@@ -29,28 +29,28 @@ jobs:
     - name: Set up Git LFS
       run: git lfs install
 
-    # Step 5 — Clone Hugging Face Space repo securely and pull LFS files
+    # Step 5 — Clone Hugging Face Space repo and pull LFS files
     - name: Clone Hugging Face Space repo
       env:
-        HF_TOKEN: ${{ secrets.HF_TOKEN }}   # Hugging Face token with write access
+        MLMODEL: ${{ secrets.MLmodel }}   # Your Hugging Face token
       run: |
         # Skip LFS download during clone to prevent auth errors
-        GIT_LFS_SKIP_SMUDGE=1 git clone https://oauth:${HF_TOKEN}@huggingface.co/spaces/Harini456/MLmodel
+        GIT_LFS_SKIP_SMUDGE=1 git clone https://oauth:${MLMODEL}@huggingface.co/spaces/Harini456/MLmodel
         cd MLmodel
 
-        # Install LFS in the repo and configure token for authentication
+        # Configure LFS to use the token
         git lfs install
-        git config lfs.https://huggingface.co/.access ${HF_TOKEN}
+        git config lfs.https://huggingface.co/.access ${MLMODEL}
 
-        # Pull all LFS objects using the token
+        # Pull all LFS objects (authenticated)
         git lfs pull
 
-    # Step 6 — Sync your local files to the Space repo
+    # Step 6 — Sync local files to the Space repo
     - name: Sync files to Hugging Face Space repo
       run: |
         rsync -av --exclude='.git' --exclude='MLmodel' ./ MLmodel/
 
-    # Step 7 — Commit and push changes only if there are updates
+    # Step 7 — Commit and push changes
     - name: Commit and push changes
       run: |
         cd MLmodel
