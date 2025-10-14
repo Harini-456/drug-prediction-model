@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    # Step 1 — Checkout your GitHub repo
+    # Step 1 — Checkout your repo
     - name: Checkout repository
       uses: actions/checkout@v4
 
@@ -25,45 +25,21 @@ jobs:
         python -m pip install --upgrade pip
         pip install -r requirements.txt
 
-    # Step 4 — Configure Git LFS + Hugging Face authentication globally
-    - name: Set up Git LFS authentication for Hugging Face
-      env:
-        GH_PAT: ${{ secrets.GH_PAT }}
-      run: |
-        git lfs install
-        git config --global url."https://oauth:${GH_PAT}@huggingface.co/".insteadOf "https://huggingface.co/"
+    # Step 4 — Configure Git LFS globally
+    - name: Set up Git LFS
+      run: git lfs install
 
-    # Step 5 — Clone your Hugging Face Space repo securely
+    # Step 5 — Clone Hugging Face Space repo safely
     - name: Clone Hugging Face Space repo
       env:
         GH_PAT: ${{ secrets.GH_PAT }}
       run: |
-        # Skip LFS smudge to avoid authentication errors during clone
+        # Skip LFS smudge during clone to prevent auth errors
         GIT_LFS_SKIP_SMUDGE=1 git clone https://oauth:${GH_PAT}@huggingface.co/spaces/Harini456/MLmodel
         cd MLmodel
 
-        # Configure LFS to use token
-        git lfs install
+        # Configure LFS to use token before pulling any LFS files
         git config lfs.https://huggingface.co/.access ${GH_PAT}
 
-        # Pull LFS files with authentication
+        # Now pull all LFS objects using token authentication
         git lfs pull
-
-    # Step 6 — Sync local files (excluding .git and Space folder)
-    - name: Sync files to Hugging Face Space repo
-      run: |
-        rsync -av --exclude='.git' --exclude='MLmodel' ./ MLmodel/
-
-    # Step 7 — Commit and push changes
-    - name: Commit and push changes
-      run: |
-        cd MLmodel
-        git config user.email "github-actions[bot]@users.noreply.github.com"
-        git config user.name "github-actions[bot]"
-        git add .
-        if ! git diff --cached --quiet; then
-          git commit -m "Update from GitHub Actions"
-          git push origin main
-        else
-          echo "No changes to commit."
-        fi
