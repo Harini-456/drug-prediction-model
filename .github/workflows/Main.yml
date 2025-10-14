@@ -1,13 +1,11 @@
-name: Python App
+name: Deploy to Hugging Face Space
 
 on:
   push:
     branches: [ main ]
-  pull_request:
-    branches: [ main ]
 
 jobs:
-  build:
+  deploy:
     runs-on: ubuntu-latest
 
     steps:
@@ -24,6 +22,9 @@ jobs:
         python -m pip install --upgrade pip
         pip install -r requirements.txt
 
-    - name: Run app to verify it starts
+    - name: Push to Hugging Face Space
+      env:
+        HF_TOKEN: ${{ secrets.HF_TOKEN }}
       run: |
-        python test_data_app.py
+        git remote add hf https://huggingface.co/spaces/YourUsername/YourSpace
+        git push hf main --force
