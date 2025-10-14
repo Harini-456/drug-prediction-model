@@ -48,9 +48,9 @@ jobs:
           rsync -av --exclude='.git' --exclude='MLmodel' ./ MLmodel/
 
       # Step 7 — Commit and push changes safely
-      - name: Commit and push changes safely
+      - name: Commit and push changes
+        shell: bash
         run: |
-          set +e
           cd MLmodel || exit 0
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git config user.name "github-actions[bot]"
@@ -62,4 +62,3 @@ jobs:
               git push origin main || echo "Push failed, check HF_TOKEN"
           else
               echo "No changes to commit."
-  
