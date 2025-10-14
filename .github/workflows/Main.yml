@@ -22,6 +22,7 @@ jobs:
         python -m pip install --upgrade pip
         pip install -r requirements.txt
 
+
     - name: Set up Git LFS authentication for Hugging Face
       env:
         HF_TOKEN: ${{ secrets.HUGGINGFACE_TOKEN }}
@@ -33,9 +34,13 @@ jobs:
       env:
         HF_TOKEN: ${{ secrets.HUGGINGFACE_TOKEN }}
       run: |
-        git clone https://Harini456:${HF_TOKEN}@huggingface.co/spaces/Harini456/MLmodel
+        git clone https://${HF_TOKEN}@huggingface.co/spaces/Harini456/MLmodel
         cd MLmodel
+        git lfs install
+        #  Fix: tell LFS to use the HF token for authentication
+        git config lfs.https://huggingface.co/.access ${HF_TOKEN}
         git lfs pull
+
 
     - name: Sync files to Hugging Face Space repo
       run: |
