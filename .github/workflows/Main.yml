@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    # Step 1 — Checkout your repo
+    # Step 1 — Checkout repository
     - name: Checkout repository
       uses: actions/checkout@v4
 
@@ -19,13 +19,21 @@ jobs:
       with:
         python-version: '3.10'
 
-    # Step 3 — Install dependencies
+    # Step 3 — Cache and install Python dependencies
+    - name: Cache Python dependencies
+      uses: actions/cache@v3
+      with:
+        path: ~/.cache/pip
+        key: ${{ runner.os }}-pip-${{ hashFiles('**/requirements.txt') }}
+        restore-keys: |
+          ${{ runner.os }}-pip-
+
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
         pip install -r requirements.txt
 
-    # Step 4 — Install Git LFS and configure global authentication
+    # Step 4 — Install Git LFS and configure Hugging Face authentication
     - name: Set up Git LFS globally
       env:
         HF_TOKEN: ${{ secrets.HF_TOKEN }}
@@ -34,23 +42,31 @@ jobs:
         # Configure global URL so LFS uses your Hugging Face token
         git config --global url."https://oauth:${HF_TOKEN}@huggingface.co/".insteadOf "https://huggingface.co/"
 
-    # Step 5 — Clone Hugging Face Space repo and pull LFS files
+    # Step 5 — Cache Git LFS objects
+    - name: Cache Git LFS objects
+      uses: actions/cache@v3
+      with:
+        path: |
+          MLmodel/.git/lfs/objects
+        key: ${{ runner.os }}-lfs-${{ hashFiles('MLmodel/**') }}
+        restore-keys: |
+          ${{ runner.os }}-lfs-
+
+    # Step 6 — Clone Hugging Face Space repo (skip LFS for speed)
     - name: Clone Hugging Face Space repo
       env:
         HF_TOKEN: ${{ secrets.HF_TOKEN }}
       run: |
-        # Skip LFS download during clone to prevent auth errors
         GIT_LFS_SKIP_SMUDGE=1 git clone https://huggingface.co/spaces/Harini456/MLmodel
         cd MLmodel || exit 1
-        # Pull all LFS objects (authenticated via global config)
-        git lfs pull
+        git lfs pull  # pulls only missing LFS files, faster due to caching
 
-    # Step 6 — Sync local files to the Space repo
-    - name: Sync files to Hugging Face Space repo
+    # Step 7 — Sync local files to Hugging Face Space repo
+    - name: Sync files to the Space repo
       run: |
         rsync -av --exclude='.git' --exclude='MLmodel' ./ MLmodel/
 
-    # Step 7 — Commit and push changes
+    # Step 8 — Commit and push changes
     - name: Commit and push changes
       run: |
         cd MLmodel || exit 1
