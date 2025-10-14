@@ -26,5 +26,5 @@ jobs:
       env:
         HF_TOKEN: ${{ secrets.HF_TOKEN }}
       run: |
-        git remote add hf https://huggingface.co/spaces/YourUsername/YourSpace
+        git remote add hf https://huggingface.co/spaces/Harini456/MLmodel
         git push hf main --force
