@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    # Step 1 — Checkout your repo
+    # Step 1 — Checkout your GitHub repo
     - name: Checkout repository
       uses: actions/checkout@v4
 
@@ -29,17 +29,36 @@ jobs:
     - name: Set up Git LFS
       run: git lfs install
 
-    # Step 5 — Clone Hugging Face Space repo safely
+    # Step 5 — Clone Hugging Face Space repo securely and pull LFS files
     - name: Clone Hugging Face Space repo
       env:
-        GH_PAT: ${{ secrets.GH_PAT }}
+        HF_TOKEN: ${{ secrets.HF_TOKEN }}   # Hugging Face token with write access
       run: |
-        # Skip LFS smudge during clone to prevent auth errors
-        GIT_LFS_SKIP_SMUDGE=1 git clone https://oauth:${GH_PAT}@huggingface.co/spaces/Harini456/MLmodel
+        # Skip LFS download during clone to prevent auth errors
+        GIT_LFS_SKIP_SMUDGE=1 git clone https://oauth:${HF_TOKEN}@huggingface.co/spaces/Harini456/MLmodel
         cd MLmodel
 
-        # Configure LFS to use token before pulling any LFS files
-        git config lfs.https://huggingface.co/.access ${GH_PAT}
+        # Install LFS in the repo and configure token for authentication
+        git lfs install
+        git config lfs.https://huggingface.co/.access ${HF_TOKEN}
 
-        # Now pull all LFS objects using token authentication
+        # Pull all LFS objects using the token
         git lfs pull
+
+    # Step 6 — Sync your local files to the Space repo
+    - name: Sync files to Hugging Face Space repo
+      run: |
+        rsync -av --exclude='.git' --exclude='MLmodel' ./ MLmodel/
+
+    # Step 7 — Commit and push changes only if there are updates
+    - name: Commit and push changes
+      run: |
+        cd MLmodel
+        git config user.email "github-actions[bot]@users.noreply.github.com"
+        git config user.name "github-actions[bot]"
+        git add .
+        if ! git diff --cached --quiet; then
+          git commit -m "Update from GitHub Actions"
+          git push origin main
+        else
+          echo "No changes to commit."
