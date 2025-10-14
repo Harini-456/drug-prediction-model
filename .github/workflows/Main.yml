@@ -9,44 +9,52 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+    # Step 1 — Checkout your GitHub repo
     - name: Checkout repository
       uses: actions/checkout@v4
 
+    # Step 2 — Set up Python
     - name: Set up Python
       uses: actions/setup-python@v5
       with:
         python-version: '3.10'
 
+    # Step 3 — Install dependencies
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
         pip install -r requirements.txt
 
-  
+    # Step 4 — Configure Git LFS + Hugging Face authentication globally
     - name: Set up Git LFS authentication for Hugging Face
       env:
-        HF_TOKEN: ${{ secrets.HUGGINGFACE_TOKEN }}
+        GH_PAT: ${{ secrets.GH_PAT }}
       run: |
         git lfs install
-        git config --global url."https://oauth:${HF_TOKEN}@huggingface.co/".insteadOf "https://huggingface.co/"
+        git config --global url."https://oauth:${GH_PAT}@huggingface.co/".insteadOf "https://huggingface.co/"
 
-
+    # Step 5 — Clone your Hugging Face Space repo securely
     - name: Clone Hugging Face Space repo
       env:
-        HF_TOKEN: ${{ secrets.HUGGINGFACE_TOKEN }}
+        GH_PAT: ${{ secrets.GH_PAT }}
       run: |
-        git clone https://oauth:${HF_TOKEN}@huggingface.co/spaces/Harini456/MLmodel
+        # Skip LFS smudge to avoid authentication errors during clone
+        GIT_LFS_SKIP_SMUDGE=1 git clone https://oauth:${GH_PAT}@huggingface.co/spaces/Harini456/MLmodel
         cd MLmodel
+
+        # Configure LFS to use token
         git lfs install
-        git config lfs.https://huggingface.co/.access ${HF_TOKEN}
+        git config lfs.https://huggingface.co/.access ${GH_PAT}
+
+        # Pull LFS files with authentication
         git lfs pull
 
-
+    # Step 6 — Sync local files (excluding .git and Space folder)
     - name: Sync files to Hugging Face Space repo
       run: |
         rsync -av --exclude='.git' --exclude='MLmodel' ./ MLmodel/
 
-
+    # Step 7 — Commit and push changes
     - name: Commit and push changes
       run: |
         cd MLmodel
