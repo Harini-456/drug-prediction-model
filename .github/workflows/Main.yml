@@ -22,9 +22,15 @@ jobs:
         python -m pip install --upgrade pip
         pip install -r requirements.txt
 
-    - name: Push to Hugging Face Space
+    - name: Deploy to Hugging Face Space
       env:
         HF_TOKEN: ${{ secrets.HF_TOKEN }}
       run: |
-        git remote add hf https://huggingface.co/spaces/Harini456/MLmodel
-        git push hf main --force
+        git clone https://huggingface.co/spaces/Harini456/MLmodel
+        rsync -av --exclude='.git' ./ MLmodel/
+        cd MLmodel
+        git config user.email "github-actions[bot]@users.noreply.github.com"
+        git config user.name "github-actions[bot]"
+        git add .
+        git commit -m "Update from GitHub Actions"
+        git push https://Harini456:${HF_TOKEN}@huggingface.co/spaces/Harini456/MLmodel main
