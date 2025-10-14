@@ -39,30 +39,28 @@ jobs:
         HF_TOKEN: ${{ secrets.HF_TOKEN }}
       run: |
         git lfs install
-        # Configure global URL so LFS uses your Hugging Face token
         git config --global url."https://oauth:${HF_TOKEN}@huggingface.co/".insteadOf "https://huggingface.co/"
 
     # Step 5 — Cache Git LFS objects
     - name: Cache Git LFS objects
       uses: actions/cache@v3
       with:
-        path: |
-          MLmodel/.git/lfs/objects
+        path: MLmodel/.git/lfs/objects
         key: ${{ runner.os }}-lfs-${{ hashFiles('MLmodel/**') }}
         restore-keys: |
           ${{ runner.os }}-lfs-
 
-    # Step 6 — Clone Hugging Face Space repo (skip LFS for speed)
+    # Step 6 — Clone Hugging Face Space repo
     - name: Clone Hugging Face Space repo
       env:
         HF_TOKEN: ${{ secrets.HF_TOKEN }}
       run: |
         GIT_LFS_SKIP_SMUDGE=1 git clone https://huggingface.co/spaces/Harini456/MLmodel
         cd MLmodel || exit 1
-        git lfs pull  # pulls only missing LFS files, faster due to caching
+        git lfs pull
 
-    # Step 7 — Sync local files to Hugging Face Space repo
-    - name: Sync files to the Space repo
+    # Step 7 — Sync local files to the Space repo
+    - name: Sync files to Hugging Face Space repo
       run: |
         rsync -av --exclude='.git' --exclude='MLmodel' ./ MLmodel/
 
