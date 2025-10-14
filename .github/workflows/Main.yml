@@ -22,15 +22,15 @@ jobs:
         python -m pip install --upgrade pip
         pip install -r requirements.txt
 
-    - name: Deploy to Hugging Face Space
+    - name: Clone Hugging Face Space repo
       env:
-        HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        HUGGINGFACE_TOKEN: ${{ secrets.HUGGINGFACE_TOKEN }}
       run: |
-        git clone https://huggingface.co/spaces/Harini456/MLmodel
-        rsync -av --exclude='.git' ./ MLmodel/
+        git clone https://Harini456:${HUGGINGFACE_TOKEN}@huggingface.co/spaces/Harini456/MLmodel
+        rsync -av --exclude='.git' --exclude='MLmodel' ./ MLmodel/
         cd MLmodel
         git config user.email "github-actions[bot]@users.noreply.github.com"
         git config user.name "github-actions[bot]"
         git add .
-        git commit -m "Update from GitHub Actions"
-        git push https://Harini456:${HF_TOKEN}@huggingface.co/spaces/Harini456/MLmodel main
+        git diff --cached --quiet || git commit -m "Update from GitHub Actions"
+        git push origin main
