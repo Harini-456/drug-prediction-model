@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    # Step 1 — Checkout your GitHub repo
+    # Step 1 — Checkout your GitHub repository
     - name: Checkout repository
       uses: actions/checkout@v4
 
@@ -25,24 +25,22 @@ jobs:
         python -m pip install --upgrade pip
         pip install -r requirements.txt
 
-    # Step 4 — Configure Git LFS globally
-    - name: Set up Git LFS
-      run: git lfs install
+    # Step 4 — Install Git LFS and configure global authentication
+    - name: Set up Git LFS globally
+      env:
+        MLMODEL: ${{ secrets.MLmodel }}
+      run: |
+        git lfs install
+        # Configure global URL so LFS uses your Hugging Face token
+        git config --global url."https://oauth:${MLMODEL}@huggingface.co/".insteadOf "https://huggingface.co/"
 
     # Step 5 — Clone Hugging Face Space repo and pull LFS files
     - name: Clone Hugging Face Space repo
-      env:
-        MLMODEL: ${{ secrets.MLmodel }}   # Your Hugging Face token
       run: |
         # Skip LFS download during clone to prevent auth errors
-        GIT_LFS_SKIP_SMUDGE=1 git clone https://oauth:${MLMODEL}@huggingface.co/spaces/Harini456/MLmodel
+        GIT_LFS_SKIP_SMUDGE=1 git clone https://huggingface.co/spaces/Harini456/MLmodel
         cd MLmodel
-
-        # Configure LFS to use the token
-        git lfs install
-        git config lfs.https://huggingface.co/.access ${MLMODEL}
-
-        # Pull all LFS objects (authenticated)
+        # Pull all LFS objects (authenticated via global config)
         git lfs pull
 
     # Step 6 — Sync local files to the Space repo
@@ -50,7 +48,7 @@ jobs:
       run: |
         rsync -av --exclude='.git' --exclude='MLmodel' ./ MLmodel/
 
-    # Step 7 — Commit and push changes
+    # Step 7 — Commit and push changes if any
     - name: Commit and push changes
       run: |
         cd MLmodel
