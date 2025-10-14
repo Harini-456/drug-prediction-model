@@ -51,7 +51,6 @@ jobs:
       - name: Commit and push changes
         shell: bash
         run: |
-          set +e
           cd MLmodel || exit 0
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git config user.name "github-actions[bot]"
@@ -59,7 +58,7 @@ jobs:
           git diff --cached --quiet
           CHANGED=$?
           if [ $CHANGED -ne 0 ]; then
-            git commit -m "Update from GitHub Actions"
-            git push origin main || echo "Push failed, check HF_TOKEN"
+              git commit -m "Update from GitHub Actions"
+              git push origin main || echo "Push failed, check HF_TOKEN"
           else
-            echo "No changes to commit."
+              echo "No changes to commit."
