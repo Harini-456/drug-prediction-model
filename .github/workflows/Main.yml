@@ -41,7 +41,7 @@ jobs:
       run: |
         # Skip LFS download during clone to prevent auth errors
         GIT_LFS_SKIP_SMUDGE=1 git clone https://huggingface.co/spaces/Harini456/MLmodel
-        cd MLmodel
+        cd MLmodel || exit 1
         # Pull all LFS objects (authenticated via global config)
         git lfs pull
 
@@ -53,7 +53,7 @@ jobs:
     # Step 7 — Commit and push changes
     - name: Commit and push changes
       run: |
-        cd MLmodel
+        cd MLmodel || exit 1
         git config user.email "github-actions[bot]@users.noreply.github.com"
         git config user.name "github-actions[bot]"
         git add .
