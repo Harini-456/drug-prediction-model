@@ -1,4 +1,4 @@
-name: CI for Training, Evaluation and Deployment 
+name: ML CI/CD Workflow
 
 on:
   push:
@@ -7,52 +7,67 @@ on:
   pull_request:
     branches:
       - main
-  workflow_dispatch:
 
 jobs:
-  build-train-eval-deploy:
+  build:
     runs-on: ubuntu-latest
 
     steps:
-      # Step 1 — Checkout repository
-      - name: Checkout Repository
-        uses: actions/checkout@v4
-
-      # Step 2 — Install build tools
-      - name: Install build tools
-        run: sudo apt-get update && sudo apt-get install -y make
-
-      # Step 3 — Setup Python 3.10
-      - name: Setup Python 3.10
-        uses: actions/setup-python@v5
+      - name: Checkout repository
+        uses: actions/checkout@v3
         with:
-          python-version: '3.10'
-          cache: 'pip'
+          lfs: true  
 
-      # Step 4 — Install dependencies using Makefile
-      - name: Install Dependencies
-        run: make install
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.10"
 
-      # Step 5 — Train the model
-      - name: Train Model
-        run: make train
+      - name: Install system dependencies
+        run: sudo apt-get update && sudo apt-get install -y build-essential
 
-      # Step 6 — Evaluate the model
-      - name: Evaluate Model
-        run: make eval
+      - name: Upgrade pip
+        run: pip install --upgrade pip
 
-      # Step 7 — Display metrics in the log
-      - name: Display Metrics
-        run: cat result/metrics.txt || echo "Metrics file not found."
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
 
-      # Step 8 — Deploy to Hugging Face Space
-      - name: Deploy to Hugging Face Space
-        env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
-        run: |
-          echo "Logging in to Hugging Face..."
-          pip install -U "huggingface_hub[cli]"
-          huggingface-cli login --token "$HF_TOKEN" --add-to-git-credential
-          echo "Pushing app/model/results to Hugging Face Space..."
-          # Make sure your Makefile has a 'push-hub' target configured to push to your Space
-          make push-hub
+      - name: Install testing tools
+name: ML CI/CD Workflow
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+        with:
+          lfs: true  
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.10"
+
+      - name: Install system dependencies
+        run: sudo apt-get update && sudo apt-get install -y build-essential
+
+      - name: Upgrade pip
+        run: pip install --upgrade pip
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Install testing toolsrun: pip install pytest
+
+      - name: Build Success
+        run: echo "✅ ML model dependencies installed and workflow ran successfully."
