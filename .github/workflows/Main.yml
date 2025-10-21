@@ -24,6 +24,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+
       # Step 4 — Set up Git LFS globally
       - name: Set up Git LFS
         env:
@@ -31,6 +32,7 @@ jobs:
         run: |
           git lfs install
           git config --global url."https://oauth:${HF_TOKEN}@huggingface.co/".insteadOf "https://huggingface.co/"
+
       # Step 5 — Clone Hugging Face Space repo
       - name: Clone Hugging Face Space repo
         env:
@@ -39,24 +41,33 @@ jobs:
           GIT_LFS_SKIP_SMUDGE=1 git clone https://huggingface.co/spaces/Harini456/MLmodel
           cd MLmodel || exit 0
           git lfs pull
+
       # Step 6 — Sync local files to the Space repo
       - name: Sync files to the Space repo
         run: |
           rsync -av --exclude='.git' --exclude='MLmodel' ./ MLmodel/
-     # Step 7 — Commit and push changes safely
+
+      # ✅ Step 7 — Commit and push changes safely
       - name: Commit and push changes
         shell: bash
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           set +e
           cd MLmodel || exit 0
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git config user.name "github-actions[bot]"
+
+          echo "🔍 Checking for changes..."
+          git status
           git add .
           git diff --cached --quiet
           CHANGED=$?
+
           if [ $CHANGED -ne 0 ]; then
+            echo "✅ Changes detected — committing and pushing to Hugging Face..."
             git commit -m "Update from GitHub Actions"
-            git push origin main || echo "Push failed, check HF_TOKEN"
+            git push origin main || echo "🚨 Push failed, check HF_TOKEN or branch name."
           else
-            echo "No changes to commit."
+            echo "ℹ️ No changes to commit."
           fi
